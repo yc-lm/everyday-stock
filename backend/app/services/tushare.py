@@ -95,3 +95,30 @@ class TushareService:
         except Exception as e:
             logger.error(f"获取日线数据失败 {trade_date}: {e}")
             return None
+
+    def get_daily_basic(self, trade_date: str) -> "pandas.DataFrame":
+        """
+        获取每日基本面数据（换手率、估值、市值）
+
+        :param trade_date: 交易日期（YYYYMMDD格式）
+        :return: DataFrame（包含换手率、估值、市值等字段）
+        """
+        try:
+            df = self.pro.daily_basic(
+                trade_date=trade_date,
+                fields='ts_code,trade_date,close,turnover_rate,turnover_rate_f,volume_ratio,'
+                       'pe,pe_ttm,pb,ps,ps_ttm,dv_ratio,dv_ttm,'
+                       'total_share,float_share,free_share,total_mv,circ_mv'
+            )
+
+            self._rate_limit()
+
+            # 处理数据：将 ts_code 拆分为 code
+            if df is not None and not df.empty:
+                df['code'] = df['ts_code'].str.split('.').str[0]
+
+            return df
+
+        except Exception as e:
+            logger.error(f"获取基本面数据失败 {trade_date}: {e}")
+            return None
