@@ -3,5 +3,16 @@
 from .stock import StockBasic, StockSpot
 from .system import BackfillTask
 from .calendar import TradeCalendar
+from .daily_basic import StockDailyBasic
+from .indicator import StockIndicator
+from .job_log import JobLog
 
-__all__ = ["StockBasic", "StockSpot", "BackfillTask", "TradeCalendar"]
+__all__ = [
+    "StockBasic",
+    "StockSpot",
+    "StockDailyBasic",
+    "StockIndicator",
+    "JobLog",
+    "BackfillTask",
+    "TradeCalendar",
+]
