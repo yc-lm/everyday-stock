@@ -32,10 +32,30 @@ export interface StockDetail {
     industry: string;
     market: string;
   };
+  today?: {
+    date: string;
+    code: string;
+    name?: string;
+    close: number;
+    changeRate: number;
+    changeAmount: number;
+    volume: number;
+    turnover: number;
+    amplitude: number;
+    turnoverrate: number;
+    open?: number;
+    high?: number;
+    low?: number;
+    preClose?: number;
+  };
   kline: KlineItem[];
-  ma5: number[];
-  ma10: number[];
-  ma20: number[];
+  stats: {
+    avg_volume: number;
+    avg_turnoverrate: number;
+    max_change_rate: number;
+    min_change_rate: number;
+    total_change_rate: number;
+  };
 }
 
 export interface KlineItem {
@@ -45,11 +65,14 @@ export interface KlineItem {
   low: number;
   close: number;
   volume: number;
-  turnover: number;
+  turnover?: number;
   change_rate: number;
   change_amount: number;
-  amplitude: number;
-  turnoverrate: number;
+  amplitude?: number;
+  turnoverrate?: number;
+  ma5?: number;
+  ma10?: number;
+  ma20?: number;
 }
 
 export function getDashboard() {
