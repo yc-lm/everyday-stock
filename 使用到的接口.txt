@@ -1,0 +1,3 @@
+1.股票基础信息 https://tushare.pro/document/2?doc_id=25 
+2.A股实时日线 https://tushare.pro/document/2?doc_id=372
+3.历史日线A股日线行情 https://tushare.pro/document/2?doc_id=27

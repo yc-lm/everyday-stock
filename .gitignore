@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+ENV/
+env/
+*.egg-info/
+dist/
+build/
+
+# Backend data
+backend/data/
+
+# Frontend (继承 frontend/.gitignore)
+.DS_Store
+node_modules/
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+es/
+lib/
+dist/
+typings/
+_site/
+package/
+tmp*
+temp*
+coverage/
+.idea/
+.history/
+.stylelintcache
+*.zip
+
+# Local env files
+.env.local
+.env.*.local
+
+# Config (敏感信息)
+backend/config/tushare_token.txt
+
+# Claude memory
+.claude/
