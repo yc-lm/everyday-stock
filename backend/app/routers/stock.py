@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, desc, asc
 
 from app.database import get_db
-from app.models import StockBasic, StockSpot
+from app.models import StockBasic, StockSpot, StockIndicator
 from app.schemas import (
     ApiResponse,
     StockBasicModel,
@@ -15,6 +15,7 @@ from app.schemas import (
     DashboardData,
     StockDetailData,
     StockStats,
+    KlineItem,
 )
 
 router = APIRouter(prefix="/stock", tags=["股票"])
@@ -251,6 +252,36 @@ async def get_stock_detail(
         .all()
     )
 
+    # 获取技术指标数据（均线）
+    history_dates = [spot.date for spot in history_spots]
+    indicators = (
+        db.query(StockIndicator)
+        .filter(StockIndicator.code == code, StockIndicator.date.in_(history_dates))
+        .all()
+    )
+    indicator_dict = {ind.date: ind for ind in indicators}
+
+    # 构建K线数据（合并均线）
+    kline_items = []
+    for spot in history_spots:
+        kline_item = KlineItem(
+            date=spot.date,
+            open=spot.open_price,
+            high=spot.high_price,
+            low=spot.low_price,
+            close=spot.new_price,
+            volume=spot.volume,
+            change_rate=spot.change_rate,
+            change_amount=spot.ups_downs,
+        )
+        # 添加均线数据
+        if spot.date in indicator_dict:
+            ind = indicator_dict[spot.date]
+            kline_item.ma5 = ind.ma5
+            kline_item.ma10 = ind.ma10
+            kline_item.ma20 = ind.ma20
+        kline_items.append(kline_item)
+
     # 计算统计指标
     all_spots = (
         db.query(StockSpot)
@@ -293,7 +324,7 @@ async def get_stock_detail(
     data = StockDetailData(
         basic=StockBasicModel.from_orm(basic),
         today=enrich_stock_spot(today_spot, db) if today_spot else None,
-        history=[enrich_stock_spot(s, db) for s in history_spots],
+        kline=kline_items,
         stats=stats,
     )
 

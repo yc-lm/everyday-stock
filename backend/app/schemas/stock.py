@@ -81,6 +81,23 @@ class DashboardData(BaseModel):
     top_losers: List[StockSpotModel]
 
 
+# ========== K线数据项 ==========
+
+class KlineItem(BaseModel):
+    """K线数据项（含均线）"""
+    date: date
+    open: Optional[float] = None
+    high: Optional[float] = None
+    low: Optional[float] = None
+    close: Optional[float] = None
+    volume: Optional[int] = None
+    change_rate: Optional[float] = None
+    change_amount: Optional[float] = None
+    ma5: Optional[float] = None
+    ma10: Optional[float] = None
+    ma20: Optional[float] = None
+
+
 # ========== 股票详情响应 ==========
 
 class StockStats(BaseModel):
@@ -96,5 +113,5 @@ class StockDetailData(BaseModel):
     """股票详情数据"""
     basic: StockBasicModel
     today: Optional[StockSpotModel] = None
-    history: List[StockSpotModel]
+    kline: List[KlineItem]
     stats: StockStats
