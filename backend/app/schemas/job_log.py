@@ -27,3 +27,6 @@ class JobLogListData(BaseModel):
     page: int
     page_size: int
     logs: List[JobLogItem]
+
+    class Config:
+        from_attributes = True

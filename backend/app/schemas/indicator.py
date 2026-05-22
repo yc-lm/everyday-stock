@@ -19,7 +19,7 @@ class IndicatorItem(BaseModel):
     kdjj: Optional[float] = None
     rsi_6: Optional[float] = None
     rsi_12: Optional[float] = None
-    rsi_14: Optional[float] = None
+    rsi: Optional[float] = None
     rsi_24: Optional[float] = None
     boll_ub: Optional[float] = None
     boll: Optional[float] = None
@@ -33,3 +33,6 @@ class StockIndicatorsData(BaseModel):
     """股票技术指标数据响应"""
     basic: dict
     indicators: List[IndicatorItem]
+
+    class Config:
+        from_attributes = True

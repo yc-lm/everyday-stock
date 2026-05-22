@@ -6,7 +6,7 @@ from typing import Optional, List
 
 class DailyBasicItem(BaseModel):
     """单日基本面数据"""
-    date: date
+    date: Optional[date] = None
     close: Optional[float] = None
     turnover_rate: Optional[float] = None
     turnover_rate_f: Optional[float] = None
@@ -35,9 +35,15 @@ class LatestBasic(BaseModel):
     pb: Optional[float] = None
     total_mv: Optional[int] = None
 
+    class Config:
+        from_attributes = True
+
 
 class StockBasicData(BaseModel):
     """股票基本面数据响应"""
     basic: dict
     daily_basic: List[DailyBasicItem]
     latest: LatestBasic
+
+    class Config:
+        from_attributes = True
