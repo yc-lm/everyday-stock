@@ -1,0 +1,24 @@
+# 任务调度配置
+# 定时任务列表
+
+jobs:
+  # 上午盘中实时数据获取
+  - name: fetch_realtime_morning
+    type: realtime
+    cron: "0 10 * * *"  # 每天 10:00
+    description: 上午盘中实时数据获取
+    enabled: true
+
+  # 下午盘中实时数据获取
+  - name: fetch_realtime_afternoon
+    type: realtime
+    cron: "30 13 * * *"  # 每天 13:30
+    description: 下午盘中实时数据获取
+    enabled: true
+
+  # 收盘后基本面数据获取+指标计算
+  - name: fetch_daily_basic
+    type: basic
+    cron: "10 15 * * *"  # 每天 15:10
+    description: 收盘后获取基本面数据并计算指标
+    enabled: true
