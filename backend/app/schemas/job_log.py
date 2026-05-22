@@ -16,7 +16,7 @@ class JobLogItem(BaseModel):
     success_count: int
     error_count: int
     error_message: Optional[str] = None
-    
+
     class Config:
         from_attributes = True
 

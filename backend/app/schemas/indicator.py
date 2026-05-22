@@ -24,7 +24,14 @@ class IndicatorItem(BaseModel):
     boll_ub: Optional[float] = None
     boll: Optional[float] = None
     boll_lb: Optional[float] = None
-    
+    wr_6: Optional[float] = None
+    wr_10: Optional[float] = None
+    cci: Optional[float] = None
+    atr: Optional[float] = None
+    obv: Optional[float] = None
+    vol_5: Optional[float] = None
+    vol_10: Optional[float] = None
+
     class Config:
         from_attributes = True
 
