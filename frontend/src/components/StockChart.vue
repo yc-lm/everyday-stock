@@ -16,9 +16,6 @@ echarts.use([CandlestickChart, BarChart, LineChart, GridComponent, TooltipCompon
 
 interface Props {
   data: KlineItem[];
-  ma5?: number[];
-  ma10?: number[];
-  ma20?: number[];
   width?: string;
   height?: string;
 }
@@ -45,26 +42,10 @@ const updateChart = () => {
   const ohlc = props.data.map((item) => [item.open, item.close, item.low, item.high]);
   const volumes = props.data.map((item) => item.volume);
 
-  // Calculate MA values if not provided
-  const calculateMA = (dayCount: number) => {
-    const result = [];
-    for (let i = 0; i < props.data.length; i++) {
-      if (i < dayCount) {
-        result.push('-');
-      } else {
-        let sum = 0;
-        for (let j = 0; j < dayCount; j++) {
-          sum += props.data[i - j].close;
-        }
-        result.push((sum / dayCount).toFixed(2));
-      }
-    }
-    return result;
-  };
-
-  const ma5Data = props.ma5 || calculateMA(5);
-  const ma10Data = props.ma10 || calculateMA(10);
-  const ma20Data = props.ma20 || calculateMA(20);
+  // Use MA data from backend
+  const ma5Data = props.data.map((item) => item.ma5 || '-');
+  const ma10Data = props.data.map((item) => item.ma10 || '-');
+  const ma20Data = props.data.map((item) => item.ma20 || '-');
 
   const option = {
     tooltip: {

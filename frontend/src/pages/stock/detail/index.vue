@@ -55,11 +55,8 @@
       </t-row>
 
       <!-- K-line chart -->
-      <stock-chart 
-        :data="stockDetail?.kline || []" 
-        :ma5="stockDetail?.ma5" 
-        :ma10="stockDetail?.ma10" 
-        :ma20="stockDetail?.ma20"
+      <stock-chart
+        :data="stockDetail?.kline || []"
         height="500px"
       />
     </t-card>
@@ -68,18 +65,18 @@
     <t-card title="统计指标" :bordered="false" class="stats-card">
       <t-row :gutter="16">
         <t-col :span="3">
-          <t-statistic title="累计涨跌幅" :value="stats?.totalChangeRate || 0" unit="%" />
+          <t-statistic title="累计涨跌幅" :value="stats?.total_change_rate || 0" unit="%" />
         </t-col>
         <t-col :span="3">
-          <t-statistic title="最大涨幅" :value="stats?.maxGain || 0" unit="%" trend="increase" />
+          <t-statistic title="最大涨幅" :value="stats?.max_change_rate || 0" unit="%" trend="increase" />
         </t-col>
         <t-col :span="3">
-          <t-statistic title="最大跌幅" :value="stats?.maxLoss || 0" unit="%" trend="decrease" />
+          <t-statistic title="最大跌幅" :value="stats?.min_change_rate || 0" unit="%" trend="decrease" />
         </t-col>
         <t-col :span="3">
           <div class="custom-statistic">
             <div class="title">平均成交量</div>
-            <div class="value">{{ formatBigNumber(stats?.avgVolume) }}</div>
+            <div class="value">{{ formatBigNumber(stats?.avg_volume) }}</div>
           </div>
         </t-col>
       </t-row>
@@ -110,23 +107,7 @@ const todayQuote = computed(() => {
 });
 
 const stats = computed(() => {
-  if (!stockDetail.value?.kline || stockDetail.value.kline.length === 0) return null;
-  
-  const kline = stockDetail.value.kline;
-  const first = kline[0];
-  const last = kline[kline.length - 1];
-  
-  const totalChangeRate = ((last.close - first.close) / first.close) * 100;
-  const maxGain = Math.max(...kline.map((item) => item.change_rate));
-  const maxLoss = Math.min(...kline.map((item) => item.change_rate));
-  const avgVolume = kline.reduce((sum, item) => sum + item.volume, 0) / kline.length;
-  
-  return {
-    totalChangeRate,
-    maxGain,
-    maxLoss,
-    avgVolume,
-  };
+  return stockDetail.value?.stats || null;
 });
 
 const fetchStockDetail = async () => {
