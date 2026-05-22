@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import logging
 
 from app.config import settings
-from app.routers import stock, system, calendar
+from app.routers import stock, system, calendar, jobs
 from jobs.scheduler import JobScheduler
 
 # 配置日志
@@ -38,6 +38,7 @@ app.add_middleware(
 app.include_router(stock.router, prefix=settings.api_prefix)
 app.include_router(system.router, prefix=settings.api_prefix)
 app.include_router(calendar.router, prefix=settings.api_prefix)
+app.include_router(jobs.router, prefix=settings.api_prefix)
 
 
 @app.get("/")
