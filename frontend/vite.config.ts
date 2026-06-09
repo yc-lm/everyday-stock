@@ -47,7 +47,7 @@ export default ({ mode }: ConfigEnv): UserConfig => {
       host: '0.0.0.0',
       proxy: {
         [VITE_API_URL_PREFIX]: {
-          target: VITE_API_URL || 'http://localhost:8000',
+          target: VITE_API_URL || 'http://localhost:8002',
           changeOrigin: true,
         },
       },

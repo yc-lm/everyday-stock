@@ -30,8 +30,19 @@ def cleanup(signum=None, frame=None):
     print("所有服务已停止")
     sys.exit(0)
 
+def get_backend_port():
+    """从配置中读取后端端口"""
+    try:
+        sys.path.insert(0, str(BACKEND_DIR))
+        from app.config import settings
+        return settings.server_port
+    except Exception:
+        return 8002  # 默认端口
+
+
 def start_backend():
     """启动后端服务（FastAPI）"""
+    port = get_backend_port()
     print("[1/2] 启动后端服务...")
     os.chdir(BACKEND_DIR)
 
@@ -40,14 +51,14 @@ def start_backend():
 
     # 使用 uvicorn 启动 FastAPI
     proc = subprocess.Popen(
-        [python_cmd, "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"],
+        [python_cmd, "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", str(port), "--reload"],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         universal_newlines=True
     )
     processes.append(proc)
-    print(f"后端服务已启动 (PID: {proc.pid}) - http://127.0.0.1:8000")
-    print(f"API文档: http://127.0.0.1:8000/docs")
+    print(f"后端服务已启动 (PID: {proc.pid}) - http://127.0.0.1:{port}")
+    print(f"API文档: http://127.0.0.1:{port}/docs")
     return proc
 
 def start_frontend():
@@ -91,6 +102,7 @@ def main():
 
     # 启动服务
     backend_proc = start_backend()
+    port = get_backend_port()
     time.sleep(2)  # 等待后端启动
     frontend_proc = start_frontend()
 
@@ -98,7 +110,7 @@ def main():
     print("=" * 50)
     print("所有服务启动完成！")
     print("=" * 50)
-    print("后端地址: http://127.0.0.1:8000")
+    print(f"后端地址: http://127.0.0.1:{port}")
     print("前端地址: http://localhost:3006")
     print("=" * 50)
     print()

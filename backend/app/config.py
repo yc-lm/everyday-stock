@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     db_host: str = "localhost"
     db_port: int = 3306
     db_user: str = "root"
-    db_password: str = "yc1314qq"
+    db_password: str = "root"
     db_name: str = "instockdb"
 
     # Tushare Token
@@ -21,6 +21,9 @@ class Settings(BaseSettings):
 
     # API 配置
     api_prefix: str = "/api"
+
+    # 服务端口
+    server_port: int = 8002
 
     @property
     def database_url(self) -> str:

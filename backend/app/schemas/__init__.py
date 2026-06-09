@@ -8,6 +8,7 @@ from .stock import (
     DashboardData,
     StockDetailData,
     StockStats,
+    KlineItem,
 )
 from .system import (
     BackfillTaskCreate,
@@ -43,6 +44,7 @@ __all__ = [
     "DashboardData",
     "StockDetailData",
     "StockStats",
+    "KlineItem",
     "BackfillTaskCreate",
     "BackfillTaskResponse",
     "BackfillTaskListResponse",

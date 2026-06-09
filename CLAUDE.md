@@ -11,12 +11,27 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Key Commands
 
-### Quick Start (Recommended)
+### First-Time Setup
+```bash
+# 1. 安装依赖（推荐使用国内镜像）
+pip install -r backend/requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+# 2. 创建数据库
+python -c "import pymysql; c=pymysql.connect(host='localhost',port=3306,user='root',password='root'); cu=c.cursor(); cu.execute('CREATE DATABASE IF NOT EXISTS instockdb CHARACTER SET utf8mb4'); c.close()"
+
+# 3. 建表
+cd backend && python -c "from app.database import engine; from app.models.stock import Base; Base.metadata.create_all(engine)"
+
+# 4. 初始化数据（stock_basic 接口限频1次/小时）
+python scripts/init_all.py
+```
+
+### Quick Start
 ```bash
 python start.py
 ```
 一键启动前后端服务：
-- Backend: http://127.0.0.1:8000 (API docs: /docs)
+- Backend: http://127.0.0.1:8002 (API docs: /docs)
 - Frontend: http://localhost:3006
 
 ### Frontend Only
@@ -31,17 +46,27 @@ npm run stylelint:fix # Fix style issues
 ### Backend Only
 ```bash
 cd backend
-python -m uvicorn app.main:app --reload --port 8000
+python -m uvicorn app.main:app --reload --port 8002
 ```
 
 ### Data Scripts
 ```bash
-cd backend/scripts
-python init_all.py               # 初始化所有数据
-python fetch_realtime.py         # 获取当日数据
-python fetch_history.py          # 获取历史数据
-python fetch_basic.py            # 获取股票基础信息
+cd backend
+python scripts/init_all.py               # 一键初始化所有数据
+python scripts/fetch_stock_basic.py       # 获取股票基础信息（限频1次/小时）
+python scripts/fetch_realtime.py          # 获取当日数据
+python scripts/fetch_history.py           # 获取历史数据（默认近30天）
 ```
+
+### Environment Notes
+- **Python 3.14**: `talib==0.4.28` 不可用，改用 `ta-lib>=0.6`（功能兼容）
+- **Python 3.14**: `setuptools>=82` 移除了 `pkg_resources`，需 `setuptools<81`（APScheduler 3.x 依赖）
+- **服务端口**: `backend/app/config.py` 中 `server_port`，默认 `8002`（支持环境变量 `SERVER_PORT` 覆盖）
+- **前端代理**: `frontend/vite.config.ts` 中 proxy target 默认 `http://localhost:8002`
+- **数据库配置**: `backend/app/config.py` 中 `db_password`，默认 `root`
+- **Tushare Token**: `backend/config/tushare_token.txt`
+- **Tushare 数据单位**: `daily` 接口 `vol` 单位为手，`amount` 单位为千元；写入DB时统一转换为股（`*100`）和元（`*1000`）
+- **回补日志**: `backend/data/logs/backfill.log`（10MB 轮转，保留5份）
 
 ## Architecture
 

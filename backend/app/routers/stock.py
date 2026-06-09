@@ -243,14 +243,16 @@ async def get_stock_detail(
         .first()
     )
 
-    # 获取历史数据
-    history_spots = (
+    # 获取历史数据（先按降序获取最近N条，然后反转为升序）
+    history_spots_desc = (
         db.query(StockSpot)
         .filter(StockSpot.code == code)
         .order_by(desc(StockSpot.date))
         .limit(days)
         .all()
     )
+    # 反转列表，使旧数据在前，新数据在后
+    history_spots = list(reversed(history_spots_desc))
 
     # 获取技术指标数据（均线）
     history_dates = [spot.date for spot in history_spots]
