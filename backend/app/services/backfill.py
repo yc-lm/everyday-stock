@@ -4,18 +4,33 @@ import uuid
 import time
 import json
 import logging
+import logging.handlers
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Dict, Optional
 
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
 
 from app.config import settings
+from app.database import SessionLocal
 from app.models.system import BackfillTask
 from app.models import StockSpot, StockBasic
 
 logger = logging.getLogger(__name__)
+
+# 配置文件日志（独立于 stdout，方便事后排查）
+_LOG_DIR = Path(__file__).parent.parent.parent / "data" / "logs"
+_LOG_DIR.mkdir(parents=True, exist_ok=True)
+_file_handler = logging.handlers.RotatingFileHandler(
+    _LOG_DIR / "backfill.log",
+    maxBytes=10 * 1024 * 1024,  # 10MB
+    backupCount=5,
+    encoding="utf-8",
+)
+_file_handler.setFormatter(logging.Formatter(
+    '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+))
+logger.addHandler(_file_handler)
 
 
 class BackfillService:
@@ -32,9 +47,8 @@ class BackfillService:
         # 确保数据目录存在
         self.DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-        # 数据库连接
-        self.engine = create_engine(settings.database_url, echo=False)
-        self.Session = sessionmaker(bind=self.engine)
+        # 使用主应用的数据库连接（带 pool_pre_ping 防断连）
+        self.Session = SessionLocal
 
     def create_task(self, start_date: date, end_date: date) -> str:
         """
@@ -264,7 +278,12 @@ class BackfillService:
 
             # 获取当前股票总数作为动态阈值
             total_stock_count = session.query(StockBasic).count()
-            min_expected_count = int(total_stock_count * 0.95)  # 95%阈值
+            # 当基础信息表为空时，使用默认阈值5000（A股约5000+只）
+            if total_stock_count > 0:
+                min_expected_count = int(total_stock_count * 0.95)  # 95%阈值
+            else:
+                min_expected_count = 5000
+                logger.warning("cn_stock_basic 表为空，使用默认阈值 5000")
             logger.info(f"当前股票总数: {total_stock_count}, 最小期望数据量: {min_expected_count}")
 
             for i, trade_date in enumerate(trade_dates):
@@ -281,29 +300,31 @@ class BackfillService:
 
                     # 数据量正常则跳过
                     if existing_count >= min_expected_count:
-                        logger.info(f"{trade_date}: 已有 {existing_count} 条数据，数量正常，跳过")
+                        logger.info(f"[SKIP] {trade_date}: 已有 {existing_count} 条数据，阈值 {min_expected_count}，跳过")
                         task["completed_days"] = i + 1
                         task["progress"] = int((i + 1) / task["total_days"] * 100)
+                        # 每5天或最后一天同步进度到数据库
+                        if (i + 1) % 5 == 0 or (i + 1) == len(trade_dates):
+                            self._update_task_in_db(task_id, {
+                                "completed_days": i + 1,
+                                "progress": task["progress"],
+                                "total_records": task["total_records"],
+                            })
                         continue
 
                     # 数据量异常则重新获取
                     if existing_count > 0 and existing_count < min_expected_count:
-                        logger.warning(f"{trade_date}: 数据量异常 ({existing_count} < {min_expected_count})，重新获取")
+                        logger.warning(f"[INCOMPLETE] {trade_date}: 数据量异常 ({existing_count} < {min_expected_count})，重新获取")
                     elif existing_count == 0:
-                        logger.info(f"{trade_date}: 无数据，开始获取")
+                        logger.info(f"[FETCH] {trade_date}: 无数据，开始获取")
 
                     # 获取日线数据
-                    logger.debug(f"调用 Tushare API 获取 {trade_date} 日线数据")
                     # 转换日期格式: '2025-01-02' -> '20250102'
                     trade_date_api_format = trade_date.replace('-', '')
                     df = tushare.get_daily_quote(trade_date_api_format)
 
                     if df is None or df.empty:
-                        # 数据为空，可能是API权限限制或其他原因
-                        logger.warning(f"{trade_date}: API返回数据为空（可能是权限限制或该日期无交易数据）")
-                        if existing_count == 0:
-                            # 记录失败但不中断任务
-                            logger.error(f"{trade_date}: 无法获取数据，该日期将保持缺失状态")
+                        logger.error(f"[EMPTY_RESPONSE] {trade_date}: API返回为空 (交易日但无数据，可能是权限或频率限制)")
                         task["completed_days"] = i + 1
                         task["progress"] = int((i + 1) / task["total_days"] * 100)
                         continue
@@ -323,8 +344,8 @@ class BackfillService:
                     task["total_records"] += count
                     task["progress"] = int((i + 1) / task["total_days"] * 100)
 
-                    # 每10天更新一次数据库进度
-                    if (i + 1) % 10 == 0:
+                    # 每5天更新一次数据库进度
+                    if (i + 1) % 5 == 0:
                         self._update_task_in_db(task_id, {
                             "completed_days": i + 1,
                             "total_records": task["total_records"],
@@ -337,18 +358,22 @@ class BackfillService:
                     time.sleep(0.5)
 
                 except Exception as e:
-                    logger.error(f"{trade_date}: 处理失败 - {e}")
+                    logger.error(f"[ERROR] {trade_date}: 处理失败 - {e}", exc_info=True)
                     session.rollback()
                     # 继续下一个日期
 
             session.close()
 
+            # 汇总日志
+            logger.info(f"=== 回补任务 {task_id} 执行完毕 ===")
+            logger.info(f"状态: {task['status']}, 总天数: {task['total_days']}, 完成: {task['completed_days']}, 总记录: {task['total_records']}")
+
             # 更新完成状态
             if task["status"] == "running":
                 task["completed_at"] = datetime.now().isoformat()
 
-                # 如果没有获取任何数据，标记为失败
-                if task["total_records"] == 0:
+                # 如果没有获取任何数据 且 没有完成所有天数，标记为失败
+                if task["total_records"] == 0 and task["completed_days"] < task["total_days"]:
                     task["status"] = "failed"
                     task["error_message"] = "未获取任何数据，任务失败"
                     logger.error(f"任务失败: {task_id} - 未获取任何数据")

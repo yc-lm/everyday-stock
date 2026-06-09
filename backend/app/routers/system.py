@@ -189,49 +189,78 @@ async def validate_backfill_data(task_id: str, db: Session = Depends(get_db)):
 
     from datetime import date
     from sqlalchemy import func
-    from app.models import StockSpot
-    from app.services.tushare import TushareService
+    from app.models import StockSpot, TradeCalendar, StockBasic
 
     start_date = date.fromisoformat(task["start_date"])
     end_date = date.fromisoformat(task["end_date"])
 
-    # 查询数据库中的交易日历
-    from app.models import TradeCalendar, StockBasic
-
-    # 初始化交易日列表
+    # 初始化交易日列表和日历来源标记
     trade_dates = []
+    calendar_source = "unknown"
 
-    # 获取该日期范围内的节假日记录
-    holidays = db.query(TradeCalendar.date).filter(
+    # 优先从数据库获取交易日历
+    any_cal = db.query(TradeCalendar.date).filter(
         TradeCalendar.date >= start_date,
         TradeCalendar.date <= end_date,
         TradeCalendar.exchange == "SSE",
-        TradeCalendar.is_open == 0
-    ).all()
-    holiday_dates = set(h[0] for h in holidays)
+    ).first()
 
-    # 生成日期范围内的交易日
-    # 规则：周一到周五，且不在节假日列表中
-    current = start_date
-    while current <= end_date:
-        if current.weekday() < 5 and current not in holiday_dates:
-            trade_dates.append(current.isoformat())
-        current += timedelta(days=1)
+    if any_cal:
+        # DB有数据，使用节假日过滤工作日
+        holidays = db.query(TradeCalendar.date).filter(
+            TradeCalendar.date >= start_date,
+            TradeCalendar.date <= end_date,
+            TradeCalendar.exchange == "SSE",
+            TradeCalendar.is_open == 0
+        ).all()
+        holiday_dates = set(h[0] for h in holidays)
+
+        current = start_date
+        while current <= end_date:
+            if current.weekday() < 5 and current not in holiday_dates:
+                trade_dates.append(current.isoformat())
+            current += timedelta(days=1)
+        calendar_source = "database"
+        logger.info(f"验证使用DB交易日历: {len(trade_dates)} 天, 节假日 {len(holiday_dates)} 天")
+    else:
+        # DB无数据，fallback到Tushare API
+        logger.warning("TradeCalendar表无数据，使用Tushare API获取交易日")
+        try:
+            from app.services.tushare import TushareService
+            tushare = TushareService()
+            api_trade_dates = tushare.get_trade_calendar(start_date, end_date)
+            if api_trade_dates:
+                trade_dates = api_trade_dates
+                calendar_source = "api_fallback"
+                logger.info(f"验证使用API交易日历: {len(trade_dates)} 天")
+            else:
+                calendar_source = "weekday_estimate"
+                logger.warning("API也未返回交易日历，使用工作日估算")
+        except Exception as e:
+            calendar_source = "weekday_estimate"
+            logger.error(f"获取API交易日历失败: {e}，使用工作日估算")
+
+        # fallback: 简单工作日估算
+        if not trade_dates:
+            current = start_date
+            while current <= end_date:
+                if current.weekday() < 5:
+                    trade_dates.append(current.isoformat())
+                current += timedelta(days=1)
 
     # 查询每个日期的数据数量
     validation_results = []
 
     # 动态阈值：获取当前股票总数
     total_stock_count = db.query(StockBasic).count()
-    min_expected_count = int(total_stock_count * 0.95)
+    min_expected_count = int(total_stock_count * 0.95) if total_stock_count > 0 else 5000
 
     for trade_date_str in trade_dates:
         trade_date = date.fromisoformat(trade_date_str)
 
-        count_query = db.query(func.count(StockSpot.code)).filter(
+        count = db.query(func.count(StockSpot.code)).filter(
             StockSpot.date == trade_date
-        )
-        count = count_query.scalar() or 0
+        ).scalar() or 0
 
         validation_results.append({
             "date": trade_date_str,
@@ -250,6 +279,7 @@ async def validate_backfill_data(task_id: str, db: Session = Depends(get_db)):
         "message": "success",
         "data": {
             "task_id": task_id,
+            "calendar_source": calendar_source,
             "summary": {
                 "total_dates": total_dates,
                 "complete_dates": complete_dates,
