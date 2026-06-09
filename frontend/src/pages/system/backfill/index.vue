@@ -64,9 +64,17 @@
           />
         </template>
         <template #status="{ row }">
-          <t-tag :theme="getStatusTheme(row.status)">
-            {{ getStatusText(row.status) }}
-          </t-tag>
+          <div>
+            <t-tag :theme="getStatusTheme(row.status)">
+              {{ getStatusText(row.status) }}
+            </t-tag>
+            <div
+              v-if="row.status === 'failed' && row.error_message"
+              class="error-hint"
+            >
+              {{ row.error_message.length > 50 ? row.error_message.substring(0, 50) + '...' : row.error_message }}
+            </div>
+          </div>
         </template>
         <template #records="{ row }">
           <span>{{ row.total_records }} 条</span>
@@ -159,6 +167,10 @@
         <t-loading text="正在验证数据..." />
       </div>
 
+      <div v-if="validateError && !validating">
+        <t-alert theme="error" :message="validateError" />
+      </div>
+
       <div v-if="validateResult && !validating">
         <t-card title="验证摘要" :bordered="false">
           <t-row :gutter="16">
@@ -214,6 +226,7 @@
 
 <script setup lang="ts">
 import { RefreshIcon } from 'tdesign-icons-vue-next';
+import { DialogPlugin } from 'tdesign-vue-next';
 import type { PrimaryTableCol } from 'tdesign-vue-next';
 import { onMounted, onUnmounted, ref } from 'vue';
 
@@ -253,12 +266,13 @@ const detailDialogVisible = ref(false);
 const currentTask = ref<BackfillTask | null>(null);
 const validateDialogVisible = ref(false);
 const validateResult = ref<any>(null);
+const validateError = ref('');
 
 const columns: PrimaryTableCol[] = [
   { colKey: 'task_id', title: '任务ID', width: 280, ellipsis: true },
   { colKey: 'start_date', title: '开始日期', width: 120 },
   { colKey: 'end_date', title: '结束日期', width: 120 },
-  { colKey: 'status', title: '状态', width: 100 },
+  { colKey: 'status', title: '状态', width: 160 },
   { colKey: 'progress', title: '进度', width: 200 },
   { colKey: 'records', title: '记录数', width: 120 },
   { colKey: 'created_at', title: '创建时间', width: 160 },
@@ -267,6 +281,8 @@ const columns: PrimaryTableCol[] = [
 
 // 定时轮询任务进度
 let pollingTimer: number | null = null;
+let pollingErrorCount = 0;
+const MAX_POLLING_ERRORS = 3;
 
 const startPolling = () => {
   pollingTimer = window.setInterval(async () => {
@@ -274,24 +290,31 @@ const startPolling = () => {
     const runningTasks = taskList.value.filter(t => t.status === 'running');
 
     if (runningTasks.length > 0) {
-      console.log(`轮询 ${runningTasks.length} 个运行中的任务`);
-
       for (const task of runningTasks) {
         try {
           const updated = await getBackfillTask(task.task_id);
-          console.log(`任务 ${task.task_id} 进度更新: ${updated.progress}%`);
 
           const index = taskList.value.findIndex(t => t.task_id === task.task_id);
           if (index !== -1) {
             // 使用 splice 确保 Vue 响应式更新
             taskList.value.splice(index, 1, updated);
           }
+          // 成功后重置错误计数
+          pollingErrorCount = 0;
         } catch (error) {
+          pollingErrorCount++;
           console.error('轮询任务进度失败:', error);
+
+          // 连续失败超过阈值，停止轮询并提示
+          if (pollingErrorCount >= MAX_POLLING_ERRORS) {
+            stopPolling();
+            createError.value = `任务状态轮询连续失败 ${MAX_POLLING_ERRORS} 次，已停止轮询。请手动刷新。`;
+            break;
+          }
         }
       }
     }
-  }, 1000); // 每1秒轮询一次，更快响应
+  }, 1000);
 };
 
 const stopPolling = () => {
@@ -350,7 +373,7 @@ const handleCancelTask = async (taskId: string) => {
     await cancelBackfillTask(taskId);
     await refreshTasks();
   } catch (error: any) {
-    console.error('取消任务失败:', error);
+    createError.value = error.message || '取消任务失败';
   }
 };
 
@@ -360,32 +383,46 @@ const handleRetryTask = async (taskId: string) => {
     createSuccess.value = `重试任务创建成功！新任务ID: ${response.task_id}`;
     await refreshTasks();
   } catch (error: any) {
-    console.error('重试任务失败:', error);
     createError.value = error.message || '重试任务失败';
   }
 };
 
 const handleDeleteTask = async (taskId: string) => {
-  try {
-    await deleteBackfillTask(taskId);
-    await refreshTasks();
-  } catch (error: any) {
-    console.error('删除任务失败:', error);
-  }
+  const confirmDialog = DialogPlugin.confirm({
+    header: '确认删除',
+    body: '确定要删除该回补任务记录吗？此操作不可恢复。',
+    confirmBtn: { content: '确认删除', theme: 'danger' },
+    onConfirm: async () => {
+      confirmDialog.hide();
+      try {
+        await deleteBackfillTask(taskId);
+        await refreshTasks();
+      } catch (error: any) {
+        createError.value = error.message || '删除任务失败';
+      }
+    },
+  });
 };
 
 const handleDeleteAll = async () => {
-  try {
-    deletingAll.value = true;
-    const response = await deleteAllBackfillTasks();
-    await refreshTasks();
-    createSuccess.value = `已删除 ${response.deleted_count} 条任务记录`;
-  } catch (error: any) {
-    console.error('清空任务失败:', error);
-    createError.value = error.message || '清空任务失败';
-  } finally {
-    deletingAll.value = false;
-  }
+  const confirmDialog = DialogPlugin.confirm({
+    header: '确认清空',
+    body: '确定要删除所有回补任务记录吗？此操作不可恢复。',
+    confirmBtn: { content: '确认清空', theme: 'danger' },
+    onConfirm: async () => {
+      confirmDialog.hide();
+      deletingAll.value = true;
+      try {
+        const response = await deleteAllBackfillTasks();
+        await refreshTasks();
+        createSuccess.value = `已删除 ${response.deleted_count} 条任务记录`;
+      } catch (error: any) {
+        createError.value = error.message || '清空任务失败';
+      } finally {
+        deletingAll.value = false;
+      }
+    },
+  });
 };
 
 const handleValidateTask = async (taskId: string) => {
@@ -393,13 +430,15 @@ const handleValidateTask = async (taskId: string) => {
   validating.value = true;
   validateDialogVisible.value = true;
   validateResult.value = null;
+  validateError.value = '';
 
   try {
     const response = await validateBackfillData(taskId);
     validateResult.value = response;
   } catch (error: any) {
     console.error('验证数据失败:', error);
-    validateDialogVisible.value = false;
+    validateError.value = error.message || '验证数据失败，请查看后端日志';
+    // 保持对话框打开，显示错误信息
   } finally {
     validating.value = false;
     currentValidateTask.value = '';
@@ -462,6 +501,14 @@ onUnmounted(() => {
   .create-card,
   .task-list-card {
     margin-bottom: var(--td-comp-margin-xl);
+  }
+
+  .error-hint {
+    color: var(--td-error-color);
+    font-size: 12px;
+    margin-top: 2px;
+    line-height: 1.4;
+    word-break: break-all;
   }
 }
 </style>

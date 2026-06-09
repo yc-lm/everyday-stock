@@ -133,7 +133,7 @@ const updateChart = () => {
       {
         type: 'inside',
         xAxisIndex: [0, 1],
-        start: 50,
+        start: 80,
         end: 100,
       },
       {
@@ -141,7 +141,7 @@ const updateChart = () => {
         xAxisIndex: [0, 1],
         type: 'slider',
         top: '90%',
-        start: 50,
+        start: 80,
         end: 100,
       },
     ],
