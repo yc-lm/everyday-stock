@@ -98,8 +98,8 @@ class FetchRealtimeTask(BaseTask):
                         new_price=close,
                         change_rate=pct_chg,
                         ups_downs=change,
-                        volume=int(vol) if vol and vol > 0 else None,
-                        deal_amount=int(amount) if amount and amount > 0 else None,
+                        volume=int(vol * 100) if vol and vol > 0 else None,  # 手转股
+                        deal_amount=int(amount * 1000) if amount and amount > 0 else None,  # 千元转元
                         amplitude=amplitude,
                         turnoverrate=None,  # daily接口不返回换手率
                         open_price=open_price,
