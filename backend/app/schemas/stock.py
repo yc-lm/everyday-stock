@@ -96,6 +96,8 @@ class KlineItem(BaseModel):
     ma5: Optional[float] = None
     ma10: Optional[float] = None
     ma20: Optional[float] = None
+    ma50: Optional[float] = None
+    ma200: Optional[float] = None
 
 
 # ========== 股票详情响应 ==========
