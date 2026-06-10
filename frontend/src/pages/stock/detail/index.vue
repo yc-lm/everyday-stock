@@ -51,13 +51,15 @@
           <t-radio-button value="30">30天</t-radio-button>
           <t-radio-button value="60">60天</t-radio-button>
           <t-radio-button value="90">90天</t-radio-button>
+          <t-radio-button value="120">120天</t-radio-button>
         </t-radio-group>
       </t-row>
 
       <!-- K-line chart -->
       <stock-chart
-        :data="stockDetail?.kline || []"
-        height="500px"
+        :kline-data="stockDetail?.kline || []"
+        :indicator-data="indicatorData"
+        height="600px"
       />
     </t-card>
 
@@ -89,7 +91,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
 import StockChart from '@/components/StockChart.vue';
-import { getStockDetail, type StockDetail } from '@/api/stock';
+import { getStockDetail, getStockIndicators, type StockDetail, type IndicatorItem } from '@/api/stock';
 import { formatPercent, formatBigNumber } from '@/utils/format';
 
 defineOptions({
@@ -99,7 +101,8 @@ defineOptions({
 const route = useRoute();
 const loading = ref(false);
 const stockDetail = ref<StockDetail | null>(null);
-const days = ref(30);
+const indicatorData = ref<IndicatorItem[]>([]);
+const days = ref(120);
 
 const todayQuote = computed(() => {
   if (!stockDetail.value?.kline || stockDetail.value.kline.length === 0) return null;
@@ -110,33 +113,38 @@ const stats = computed(() => {
   return stockDetail.value?.stats || null;
 });
 
-const fetchStockDetail = async () => {
+const fetchData = async () => {
   const code = route.params.code as string;
   if (!code) return;
 
   loading.value = true;
   try {
-    stockDetail.value = await getStockDetail(code, days.value);
+    const [detail, indicators] = await Promise.all([
+      getStockDetail(code, days.value),
+      getStockIndicators(code, days.value),
+    ]);
+    stockDetail.value = detail;
+    indicatorData.value = indicators?.indicators ?? [];
   } catch (error) {
-    console.error('Failed to fetch stock detail:', error);
+    console.error('Failed to fetch stock data:', error);
   } finally {
     loading.value = false;
   }
 };
 
 const handleDaysChange = () => {
-  fetchStockDetail();
+  fetchData();
 };
 
 watch(
   () => route.params.code,
   () => {
-    fetchStockDetail();
+    fetchData();
   }
 );
 
 onMounted(() => {
-  fetchStockDetail();
+  fetchData();
 });
 </script>
 
