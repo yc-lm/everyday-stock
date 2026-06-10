@@ -73,6 +73,15 @@ export interface KlineItem {
   ma5?: number;
   ma10?: number;
   ma20?: number;
+  ma50?: number;
+  ma200?: number;
+  boll_ub?: number;
+  boll?: number;
+  boll_lb?: number;
+  sar?: number;
+  ene_ue?: number;
+  ene?: number;
+  ene_le?: number;
 }
 
 export function getDashboard() {
@@ -119,4 +128,101 @@ export interface StockBasicResponse {
 
 export function getStockBasic(params?: { industry?: string; market?: string }) {
   return request.get<StockBasicResponse>('/api/stock/basic/', { params });
+}
+
+export interface IndicatorItem {
+  date: string;
+  ma5?: number;
+  ma10?: number;
+  ma20?: number;
+  ma50?: number;
+  ma60?: number;
+  ma200?: number;
+  macd?: number;
+  macds?: number;
+  macdh?: number;
+  kdjk?: number;
+  kdjd?: number;
+  kdjj?: number;
+  rsi_6?: number;
+  rsi_12?: number;
+  rsi?: number;
+  rsi_24?: number;
+  boll_ub?: number;
+  boll?: number;
+  boll_lb?: number;
+  wr_6?: number;
+  wr_10?: number;
+  wr_14?: number;
+  cci?: number;
+  cci_84?: number;
+  atr?: number;
+  obv?: number;
+  vol_5?: number;
+  vol_10?: number;
+  pdi?: number;
+  mdi?: number;
+  dx?: number;
+  adx?: number;
+  adxr?: number;
+  cr?: number;
+  cr_ma1?: number;
+  cr_ma2?: number;
+  cr_ma3?: number;
+  vr?: number;
+  vr_ma?: number;
+  roc?: number;
+  roc_ma?: number;
+  roc_ema?: number;
+  dma?: number;
+  dma_ma?: number;
+  trix?: number;
+  trix_ma?: number;
+  tema?: number;
+  sar?: number;
+  psy?: number;
+  psy_ma?: number;
+  br?: number;
+  ar?: number;
+  emv?: number;
+  emv_ma?: number;
+  bias_6?: number;
+  bias_12?: number;
+  bias_24?: number;
+  mfi?: number;
+  mfi_ma?: number;
+  vwma?: number;
+  mvwma?: number;
+  ppo?: number;
+  ppo_signal?: number;
+  ppo_hist?: number;
+  wt1?: number;
+  wt2?: number;
+  supertrend_ub?: number;
+  supertrend?: number;
+  supertrend_lb?: number;
+  dpo?: number;
+  dpo_ma?: number;
+  vhf?: number;
+  rvi?: number;
+  rvi_signal?: number;
+  fi?: number;
+  force_2?: number;
+  force_13?: number;
+  ene_ue?: number;
+  ene?: number;
+  ene_le?: number;
+  stochrsi_k?: number;
+  stochrsi_d?: number;
+}
+
+export interface StockIndicatorsData {
+  code: string;
+  name: string;
+  kline: KlineItem[];
+  indicators: IndicatorItem[];
+}
+
+export function getStockIndicators(code: string, days: number = 120) {
+  return request.get<StockIndicatorsData>(`/api/stock/indicators/${code}/`, { params: { days } });
 }
