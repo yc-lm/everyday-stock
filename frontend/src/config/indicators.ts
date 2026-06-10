@@ -26,7 +26,7 @@ export interface IndicatorConfig {
   /** 分类：overlay-主图叠加, subchart-副图 */
   category: 'overlay' | 'subchart';
   /** 副图图表类型：bar_line-柱线混合, line-折线, bar-柱状 */
-  chartType: 'bar_line' | 'line' | 'bar';
+  chartType: 'bar_line' | 'line' | 'bar' | 'band' | 'scatter' | 'mixed';
   /** 字段列表 */
   fields: FieldConfig[];
   /** 指标说明 */
