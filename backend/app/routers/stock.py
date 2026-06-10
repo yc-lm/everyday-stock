@@ -16,6 +16,8 @@ from app.schemas import (
     StockDetailData,
     StockStats,
     KlineItem,
+    StockIndicatorsData,
+    IndicatorItem,
 )
 
 router = APIRouter(prefix="/stock", tags=["股票"])
@@ -282,6 +284,8 @@ async def get_stock_detail(
             kline_item.ma5 = ind.ma5
             kline_item.ma10 = ind.ma10
             kline_item.ma20 = ind.ma20
+            kline_item.ma50 = ind.ma50
+            kline_item.ma200 = ind.ma200
         kline_items.append(kline_item)
 
     # 计算统计指标
@@ -328,6 +332,81 @@ async def get_stock_detail(
         today=enrich_stock_spot(today_spot, db) if today_spot else None,
         kline=kline_items,
         stats=stats,
+    )
+
+    return ApiResponse(code=0, message="success", data=data)
+
+
+@router.get("/indicators/{code}/", response_model=ApiResponse)
+async def get_stock_indicators(
+    code: str,
+    days: int = Query(120, ge=1, le=365, description="返回天数"),
+    db: Session = Depends(get_db),
+):
+    """股票技术指标数据 API"""
+    # 获取股票基础信息
+    basic = db.query(StockBasic).filter(StockBasic.code == code).first()
+    if not basic:
+        raise HTTPException(status_code=404, detail=f"股票代码 {code} 不存在")
+
+    # 获取历史K线数据（OHLCV）
+    history_spots_desc = (
+        db.query(StockSpot)
+        .filter(StockSpot.code == code)
+        .order_by(desc(StockSpot.date))
+        .limit(days)
+        .all()
+    )
+    history_spots = list(reversed(history_spots_desc))
+
+    # 获取指标数据
+    history_dates = [spot.date for spot in history_spots]
+    indicator_records = (
+        db.query(StockIndicator)
+        .filter(StockIndicator.code == code, StockIndicator.date.in_(history_dates))
+        .order_by(StockIndicator.date.asc())
+        .all()
+    )
+    indicator_dict = {ind.date: ind for ind in indicator_records}
+
+    # 构建K线数据（含主图叠加指标）
+    kline_items = []
+    for spot in history_spots:
+        kline_item = {
+            'date': spot.date,
+            'open': spot.open_price,
+            'high': spot.high_price,
+            'low': spot.low_price,
+            'close': spot.new_price,
+            'volume': spot.volume,
+            'change_rate': spot.change_rate,
+        }
+        if spot.date in indicator_dict:
+            ind = indicator_dict[spot.date]
+            kline_item['ma5'] = ind.ma5
+            kline_item['ma10'] = ind.ma10
+            kline_item['ma20'] = ind.ma20
+            kline_item['ma50'] = ind.ma50
+            kline_item['ma200'] = ind.ma200
+            kline_item['boll_ub'] = ind.boll_ub
+            kline_item['boll'] = ind.boll
+            kline_item['boll_lb'] = ind.boll_lb
+            kline_item['sar'] = ind.sar
+            kline_item['ene_ue'] = ind.ene_ue
+            kline_item['ene'] = ind.ene
+            kline_item['ene_le'] = ind.ene_le
+        kline_items.append(kline_item)
+
+    # 构建指标数据列表
+    indicator_items = []
+    for ind in indicator_records:
+        indicator_items.append(IndicatorItem.from_orm(ind))
+
+    data = StockIndicatorsData(
+        code=code,
+        name=basic.name,
+        kline=kline_items,
+        indicators=indicator_items,
     )
 
     return ApiResponse(code=0, message="success", data=data)
