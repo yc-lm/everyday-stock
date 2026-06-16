@@ -153,5 +153,5 @@ class StockIndicator(Base):
     stochrsi_d = Column(Float, comment='StochRSI-D')
 
     __table_args__ = (
-        Index('idx_code_date', 'code', 'date'),
+        Index('idx_indicator_code_date', 'code', 'date'),
     )
