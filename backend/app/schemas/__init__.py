@@ -31,6 +31,13 @@ from .indicator import (
     IndicatorItem,
     StockIndicatorsData,
 )
+from .similarity import (
+    MatchKline,
+    SimilarMatch,
+    ForecastStat,
+    QueryInfo,
+    SimilarityResult,
+)
 from .job_log import (
     JobLogItem,
     JobLogListData,
@@ -58,6 +65,11 @@ __all__ = [
     "StockBasicData",
     "IndicatorItem",
     "StockIndicatorsData",
+    "MatchKline",
+    "SimilarMatch",
+    "ForecastStat",
+    "QueryInfo",
+    "SimilarityResult",
     "JobLogItem",
     "JobLogListData",
 ]
