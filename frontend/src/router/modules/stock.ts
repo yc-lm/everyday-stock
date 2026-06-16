@@ -30,6 +30,17 @@ export default [
         },
       },
       {
+        path: 'similar',
+        name: 'stockSimilar',
+        component: () => import('@/pages/stock/similar/index.vue'),
+        meta: {
+          title: {
+            zh_CN: '相似K线',
+            en_US: 'Similar K-line',
+          },
+        },
+      },
+      {
         path: 'detail/:code',
         name: 'stockDetail',
         component: () => import('@/pages/stock/detail/index.vue'),
@@ -38,7 +49,7 @@ export default [
             zh_CN: '股票详情',
             en_US: 'Stock Detail',
           },
-          hidden: true,  // 从菜单中隐藏
+          hidden: true, // 从菜单中隐藏
         },
       },
     ],
