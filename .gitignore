@@ -48,3 +48,6 @@ backend/config/tushare_token.txt
 
 # Claude memory
 .claude/
+
+# Superpowers brainstorm artifacts
+.superpowers/
