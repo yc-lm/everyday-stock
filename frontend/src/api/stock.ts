@@ -226,3 +226,71 @@ export interface StockIndicatorsData {
 export function getStockIndicators(code: string, days: number = 120) {
   return request.get<StockIndicatorsData>(`/api/stock/indicators/${code}/`, { params: { days } });
 }
+
+// ===== 相似K线 =====
+
+export interface MatchKline {
+  date?: string;
+  open?: number;
+  high?: number;
+  low?: number;
+  close?: number;
+  volume?: number;
+}
+
+export interface SimilarMatch {
+  code: string;
+  name: string;
+  end_date?: string;
+  similarity: number;
+  kline: MatchKline[];
+  return_5d: number;
+}
+
+export interface ForecastStat {
+  avg_return: number;
+  win_rate: number;
+  sample_count: number;
+  distribution: { min: number; p25: number; median: number; p75: number; max: number };
+}
+
+export interface QueryInfo {
+  code: string;
+  name: string;
+  end_date?: string;
+  window: number;
+  latest_close?: number;
+  kline: MatchKline[];
+}
+
+export interface SimilarityResult {
+  query: QueryInfo;
+  forecast_path: number[];
+  forecast: ForecastStat;
+  sample_count: number;
+  matches: SimilarMatch[];
+}
+
+export interface SimilarKlineParams {
+  window?: number;
+  top_k?: number;
+  sample_size?: number;
+  include_volume?: boolean;
+}
+
+export function getSimilarKlines(code: string, params: SimilarKlineParams = {}) {
+  return request.get<SimilarityResult>(`/api/stock/similar/${code}/`, { params });
+}
+
+// 股票基础信息列表（后端 /api/stock/basic/ 返回 StockBasicModel 列表，
+// 用于相似K线页的下拉选项）
+export interface StockBasicItem {
+  code: string;
+  name: string;
+  industry?: string;
+  market?: string;
+}
+
+export function getStockBasicList() {
+  return request.get<StockBasicItem[]>('/api/stock/basic/');
+}
