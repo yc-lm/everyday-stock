@@ -236,7 +236,7 @@ def find_similar(
             query=QueryInfo(code=code, name=bundle.names.get(code, ""), window=window),
             forecast_path=[],
             forecast=ForecastStat(avg_return=0.0, win_rate=0.0, sample_count=0,
-                                  distribution={"min": 0, "p25": 0, "median": 0, "p75": 0, "max": 0}),
+                                  distribution={"min": 0.0, "p25": 0.0, "median": 0.0, "p75": 0.0, "max": 0.0}),
             sample_count=0,
             matches=[],
         )
@@ -286,7 +286,7 @@ def find_similar(
                 d2_vol = distance_sq(q_vol_z, vol_z)
                 d2 = PRICE_WEIGHT * d2_price + VOLUME_WEIGHT * d2_vol
             else:
-                d2 = d2_price  # 缺量能 → 仅按价格
+                d2 = PRICE_WEIGHT * d2_price  # 缺量能：按价格距离缩放，与加权组同量纲
         else:
             d2 = d2_price
 
