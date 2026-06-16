@@ -36,7 +36,7 @@ def z_normalize(series: np.ndarray) -> np.ndarray:
 
 
 def correlation_from_distance_sq(d2: float, n: int) -> float:
-    """由平方欧氏距离反算相关系数：r = 1 - d²/(2N)。r∈(-1, 1]。"""
+    """由平方欧氏距离反算相关系数：r = 1 - d²/(2N)。r∈[-1, 1]。"""
     return 1.0 - d2 / (2.0 * n)
 
 
@@ -61,9 +61,64 @@ def windowed_znorm(arr: np.ndarray, n: int) -> np.ndarray:
 
 def distance_sq(query: np.ndarray, candidates: np.ndarray) -> np.ndarray:
     """查询向量(1D) 与候选矩阵(2D, 每行一个 z-norm 候选)的平方欧氏距离。
-    平窗候选行（含 nan）置 inf。"""
+    平窗候选行（含 nan）置 inf。
+    候选矩阵须由 windowed_znorm 生成（平窗行含 nan）。"""
     diff = candidates - query
     d2 = np.einsum("ij,ij->i", diff, diff)
     flat = np.isnan(candidates).any(axis=1)
     d2[flat] = np.inf
     return d2
+
+
+# ============================================================
+# 聚合统计与预测路径（纯函数）
+# ============================================================
+
+def compute_forward_returns(close: np.ndarray, end: int, horizon: int = HORIZON) -> float:
+    """结束日 end 的收盘价，horizon 日后的涨跌幅(%)。
+    close[end] → close[end+horizon]。"""
+    base = close[end]
+    future = close[end + horizon]
+    if base == 0:
+        return 0.0
+    return float((future - base) / base * 100.0)
+
+
+def per_day_relative_returns(close: np.ndarray, end: int, horizon: int = HORIZON) -> list:
+    """结束日 end 之后 horizon 日的逐日相对收益 [rel_1…rel_h]，rel_i = close[end+i]/close[end]-1。"""
+    base = close[end]
+    if base == 0:
+        return [0.0] * horizon
+    return [float(close[end + i] / base - 1.0) for i in range(1, horizon + 1)]
+
+
+def aggregate_forecast(returns: list) -> dict:
+    """对一批 5 日前向收益(%)做聚合：均值、胜率、样本数、分布。"""
+    n = len(returns)
+    if n == 0:
+        return {"avg_return": 0.0, "win_rate": 0.0, "sample_count": 0,
+                "distribution": {"min": 0.0, "p25": 0.0, "median": 0.0, "p75": 0.0, "max": 0.0}}
+    arr = np.asarray(returns, dtype=float)
+    wins = int((arr > 0).sum())
+    q = np.nanpercentile(arr, [0, 25, 50, 75, 100])
+    return {
+        "avg_return": round(float(arr.mean()), 4),
+        "win_rate": round(wins / n, 4),
+        "sample_count": n,
+        "distribution": {
+            "min": round(float(q[0]), 4),
+            "p25": round(float(q[1]), 4),
+            "median": round(float(q[2]), 4),
+            "p75": round(float(q[3]), 4),
+            "max": round(float(q[4]), 4),
+        },
+    }
+
+
+def build_forecast_path(match_paths: list) -> list:
+    """对多个匹配实例的逐日相对收益路径求逐日均值 → 预测相对收益路径。"""
+    if not match_paths:
+        return []
+    arr = np.asarray(match_paths, dtype=float)  # shape (m, horizon)
+    mean_path = arr.mean(axis=0)
+    return [round(float(x), 6) for x in mean_path]
