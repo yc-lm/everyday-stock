@@ -22,7 +22,7 @@
     <template v-if="data && data.sample_count > 0">
       <!-- 聚合卡片 -->
       <t-row :gutter="12" class="stat-row">
-        <t-col :span="4">
+        <t-col :span="8">
           <t-card :bordered="false" class="stat-card highlight">
             <div class="stat-title">预测后续5日 平均</div>
             <div class="stat-value" :class="upDownClass(data.forecast.avg_return)">
@@ -30,13 +30,13 @@
             </div>
           </t-card>
         </t-col>
-        <t-col :span="4">
+        <t-col :span="8">
           <t-card :bordered="false" class="stat-card">
             <div class="stat-title">上涨概率</div>
             <div class="stat-value">{{ (data.forecast.win_rate * 100).toFixed(0) }}%</div>
           </t-card>
         </t-col>
-        <t-col :span="4">
+        <t-col :span="8">
           <t-card :bordered="false" class="stat-card">
             <div class="stat-title">样本数</div>
             <div class="stat-value">{{ data.sample_count }}</div>
@@ -282,6 +282,9 @@ const resizeAll = () => {
 
 watch(() => props.code, fetchData);
 watch(() => props.window, fetchData);
+watch(visibleMatches, () => {
+  nextTick(renderSparks);
+});
 
 onMounted(() => {
   fetchData();
