@@ -18,7 +18,9 @@ from app.schemas import (
     KlineItem,
     StockIndicatorsData,
     IndicatorItem,
+    SimilarityResult,
 )
+from app.services.similarity import find_similar
 
 router = APIRouter(prefix="/stock", tags=["股票"])
 
@@ -422,3 +424,24 @@ async def get_stock_basic(db: Session = Depends(get_db)):
     data = [StockBasicModel.from_orm(s) for s in stocks]
 
     return ApiResponse(code=0, message="success", data=data)
+
+
+@router.get("/similar/{code}/", response_model=ApiResponse)
+async def get_similar_kline(
+    code: str,
+    window: int = Query(20, ge=5, le=120, description="形态窗口 N"),
+    top_k: int = Query(10, ge=1, le=50, description="展示匹配数"),
+    sample_size: int = Query(50, ge=1, le=500, description="聚合统计取样数"),
+    include_volume: bool = Query(False, description="量能开关"),
+    db: Session = Depends(get_db),
+):
+    """相似K线 API：检索全市场历史相似形态，预测后续 5 日。"""
+    basic = db.query(StockBasic).filter(StockBasic.code == code).first()
+    if not basic:
+        raise HTTPException(status_code=404, detail=f"股票代码 {code} 不存在")
+
+    result = find_similar(
+        db, code=code, window=window, top_k=top_k,
+        sample_size=sample_size, include_volume=include_volume,
+    )
+    return ApiResponse(code=0, message="success", data=result)
