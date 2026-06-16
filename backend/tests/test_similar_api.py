@@ -43,3 +43,18 @@ def test_similar_insufficient_history(client, db_session):
     resp = client.get("/api/stock/similar/000001/", params={"window": 16})
     assert resp.status_code == 200
     assert resp.json()["data"]["sample_count"] == 0
+
+
+def test_similar_window_out_of_bounds_returns_422(client, db_session):
+    _seed(db_session)
+    resp = client.get("/api/stock/similar/000001/", params={"window": 121})
+    assert resp.status_code == 422
+
+
+def test_similar_with_volume_ok(client, db_session):
+    _seed(db_session)
+    resp = client.get("/api/stock/similar/000001/", params={"window": 5, "top_k": 5, "sample_size": 5, "include_volume": "true"})
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert data["sample_count"] >= 1
+    assert len(data["forecast_path"]) == 5

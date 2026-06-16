@@ -1,7 +1,7 @@
 """测试夹具：SQLite 内存数据库 + FastAPI 依赖覆盖。"""
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 

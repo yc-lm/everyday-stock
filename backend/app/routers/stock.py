@@ -427,7 +427,7 @@ async def get_stock_basic(db: Session = Depends(get_db)):
 
 
 @router.get("/similar/{code}/", response_model=ApiResponse)
-async def get_similar_kline(
+def get_similar_kline(
     code: str,
     window: int = Query(20, ge=5, le=120, description="形态窗口 N"),
     top_k: int = Query(10, ge=1, le=50, description="展示匹配数"),
